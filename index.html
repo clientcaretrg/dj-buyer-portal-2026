@@ -791,18 +791,31 @@ a:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
 
 <script>
-const sections = document.querySelectorAll('section[id]');
-const links = document.querySelectorAll('.nav-link');
-const obs = new IntersectionObserver(entries => {
-  entries.forEach(e => {
-    if (e.isIntersecting) {
-      links.forEach(l => l.classList.remove('active'));
-      const m = document.querySelector(`.nav-link[href="#${e.target.id}"]`);
-      if (m) m.classList.add('active');
-    }
+(function(){
+  var links = document.querySelectorAll('.nav-link');
+  var embedded = window.self !== window.top;
+  function setActive(id){
+    links.forEach(function(l){ l.classList.toggle('active', l.getAttribute('href') === '#' + id); });
+  }
+  /* Tabs: scroll with scrollIntoView so the jump also works when this page sits inside a fixed-height iframe (Brivity) */
+  links.forEach(function(l){
+    l.addEventListener('click', function(e){
+      var id = l.getAttribute('href').slice(1);
+      var t = document.getElementById(id);
+      if (!t) return;
+      e.preventDefault();
+      setActive(id);
+      t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   });
-}, { rootMargin: '-20% 0px -75% 0px' });
-sections.forEach(s => obs.observe(s));
+  /* Scroll-tracking highlight only when viewed standalone; inside an iframe it can't read the parent's scroll position */
+  if (!embedded && 'IntersectionObserver' in window) {
+    var obs = new IntersectionObserver(function(entries){
+      entries.forEach(function(e){ if (e.isIntersecting) setActive(e.target.id); });
+    }, { rootMargin: '-20% 0px -75% 0px' });
+    document.querySelectorAll('section[id]').forEach(function(s){ obs.observe(s); });
+  }
+})();
 </script>
 </body>
 </html>
